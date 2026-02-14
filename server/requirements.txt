@@ -1,0 +1,11 @@
+fastapi
+uvicorn
+pydantic
+browser-use
+playwright
+langchain-openai
+ollama
+asyncio
+python-dotenv
+pynput
+keyboard
