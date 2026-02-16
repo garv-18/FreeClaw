@@ -1,5 +1,6 @@
 import httpx
 import os
+import json
 
 class VisionLane:
     """
@@ -7,21 +8,36 @@ class VisionLane:
     """
     def __init__(self):
         self.ollama_url = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+        # Default to a generic vision model if not specified, but usually users interpret 'llava' or 'moondream'
+        self.model = os.getenv("VISION_MODEL", "llava")
 
-    async def execute(self, prompt: str) -> str:
+    async def execute(self, prompt: str, image_data: str = None) -> str:
         """
-        In a full implementation, this would:
-        1. Capture a screenshot of the active window.
-        2. Send the image + prompt to Ollama.
-        3. Parse the visual reasoning to perform a click/action.
+        Executes a vision task using Ollama.
+        :param prompt: User's question or command.
+        :param image_data: Base64 encoded image string.
         """
-        # Placeholder for visual reasoning
-        async with httpx.AsyncClient() as client:
-            # Example call to Ollama (assuming Llava is installed)
-            # response = await client.post(f"{self.ollama_url}/api/generate", json={
-            #     "model": "llava",
-            #     "prompt": prompt,
-            #     "stream": False
-            # })
-            # return response.json().get("response", "Vision task simulated.")
-            return f"Vision Lane activated for: {prompt}. (Ollama backend ready at {self.ollama_url})"
+        if not image_data:
+            return "⚠️ Error: Vision Lane requires image inputs. None provided."
+
+        print(f"👀 Vision Lane Analyzing with model {self.model}...")
+        
+        try:
+            async with httpx.AsyncClient(timeout=60.0) as client:
+                payload = {
+                    "model": self.model,
+                    "prompt": prompt,
+                    "images": [image_data],
+                    "stream": False
+                }
+                
+                response = await client.post(f"{self.ollama_url}/api/generate", json=payload)
+                response.raise_for_status()
+                
+                result = response.json()
+                analysis = result.get("response", "").strip()
+                
+                return f"👁️ **Vision Analysis**:\n{analysis}"
+                
+        except Exception as e:
+            return f"❌ Vision Error (Ollama): {str(e)}"
